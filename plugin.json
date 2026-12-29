@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "furina-progress",
+  "version": "1.2.0",
+  "description": "Local evidence-based Codex progress and shared quota dashboard",
+  "homepage": "https://github.com/qdTXTbp/furina-progress",
+  "repository": "https://github.com/qdTXTbp/furina-progress",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Furina Progress",
+        "shortDescription": "Real-time verified task plan and project progress",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Skills",
+          "Interactive",
+          "Read"
+        ],
+        "defaultPrompt": [
+          "打开 Furina Progress 项目进度侧栏",
+          "Use Furina Progress to report verified progress"
+        ]
+      }
+    }
+  }
+}

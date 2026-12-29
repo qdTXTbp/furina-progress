@@ -1,0 +1,20 @@
+{
+  "name": "furina-progress-marketplace",
+  "interface": {
+    "displayName": "Furina Progress"
+  },
+  "plugins": [
+    {
+      "name": "furina-progress",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

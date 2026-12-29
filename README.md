@@ -4,7 +4,7 @@
 
 Furina Progress 不通过 Token 使用量、运行时长或工具调用次数猜测完成度，而是读取会话主动上报的任务计划和验证结果。即使当前会话没有原生 `update_plan` 工具，也可以通过一个简单的本地命令持续上报。
 
-> 版本：1.0.0 · Windows 本地运行 · 无需 API 密钥、云服务器、MCP 或 npm 依赖。
+> 版本：1.2.0 · Windows 本地运行 · 无需 API 密钥、云服务器或 npm 依赖，侧栏使用可选本地 MCP。
 
 ## 功能
 
@@ -65,7 +65,7 @@ notepad projects.json
 | `thread` | 可选：本机 Codex 会话 UUID。留空仍可使用独立上报；填入真实 UUID 后可读取该会话的结构化日志及状态 |
 | `color` | 项目强调色，建议使用六位十六进制颜色 |
 
-多个项目只需在 JSON 数组内增加记录，确保 ID 不重复。配置是本机文件，修改后重新启动看板。不要将真实 `projects.json` 提交到 Git。
+多个项目只需在 JSON 数组内增加记录，确保 ID 不重复。配置是本机文件，请保存为 UTF-8（带或不带 BOM 均可，包括 Windows PowerShell 5.1 的 UTF-8 输出），修改后重新启动看板。不要将真实 `projects.json` 提交到 Git。
 
 ### 3. 启动看板
 
@@ -102,7 +102,7 @@ Copy-Item .\skills\furina-progress -Destination $skillRoot -Recurse
 看板安装目录为 <dashboard-directory>，当前项目 ID 为 example。
 在开始时建立真实计划清单；每当重要阶段完成、测试结果变化或遇到阻塞，
 使用该目录的 report.mjs 上报任务状态、验证证据、当前阶段和测试结果。
-不要求原生 update_plan，不要停止当前开发，不要猜测完成度。
+不要求原生 update_plan，按新 Skill 在阶段边界检查共享额度，不要猜测完成度。
 ```
 
 现有会话如果尚未加载新 Skill，直接让它阅读仓库中的 `SKILL.md` 即可。看板的「复制上报指令」也可以快速生成该项目的提示词；首次接入时确保会话知道看板的本地安装路径。
@@ -224,17 +224,17 @@ furina-progress/
 
 - 服务仅绑定本机回环地址，不对局域网或互联网开放。
 - 不请求账户 Token，不访问互联网，不需要额外模型调用。
-- 原生日志模式仅检查已配置项目的结构化事件，跳过超大记录，不复制或修改会话日志。
+- 原生日志模式检查已配置项目的结构化计划事件，以及近期会话的全局额度快照，跳过超大记录，不复制或修改会话日志。
 - 报告和配置都保存到本机独立文件。不要把账号、令牌、完整命令输出或客户敏感信息写进任务证据。
 - 已经正在运行的 Codex 会话不需要重启；新增上报不会改变其原有代码、权限、工作区或模型设置。
 
 ## 开发及测试
 
 ```powershell
-node --test test.mjs
+node --test test.mjs quota-test.mjs panel-test.mjs
 ```
 
-初版已验证 8 项自动化测试，覆盖无计划空态、完成度、证据校验、重复任务、并发版本冲突、续写文件识别、半行增量解析及大记录跳过。
+已提供 18 项自动化测试（含额度与侧栏），覆盖无计划空态、完成度、证据校验、重复任务、并发版本冲突、续写文件识别、半行增量解析、大记录跳过，以及带 UTF-8 BOM 的 Windows 项目配置（CLI 与 HTTP 启动）。
 
 ---
 
@@ -249,3 +249,18 @@ Furina Progress is a local, evidence-based development dashboard for multiple Co
 5. Use `node report.mjs --project example --read` to get the current revision, then submit a real task snapshot with `node report.mjs --project example --revision 0 --file report.json` (replace 0 with the current revision).
 
 No native `update_plan` tool, MCP server, additional model calls or cloud service is required. Reports are local, and unknown progress is never fabricated.
+
+## 新增：本地共享额度与 Codex 侧栏（1.2.0）
+- 1.1.0：共享额度快照、窗口重置倒计时、记录时间；默认保留 2%。
+- 1.2.0：本地 MCP Apps 面板，提供 global（全局侧栏）与 thread（对话旁侧栏）入口；不开放公网、不提交原始日志。
+- 额度来自最近的 token_count.rate_limits 本地日志，不等于实时账户 API。陈旧、缺失或到期记录标为未知。node quota.mjs --check 退出码 0/2/3 分别表示继续/安全暂停/未知。复制 quota-settings.example.json 为 quota-settings.json 可配置阈值。已运行会话须读取新版 Skill 后才会执行协作式停工，绝不会强杀后台进程。
+
+### 在 Codex 侧栏打开
+1. 先按上文启动本地服务（默认端口 47841）。
+2. 在支持本地插件市场的 Codex 客户端添加仓库的 marketplace（支持的 CLI 可用 codex plugin marketplace add qdTXTbp/furina-progress）。或添加仓库目录为本地 marketplace。打开插件目录并安装 Furina Progress；版本刷新可能需要等现有任务结束后重启客户端。
+3. 支持 MCP Apps 扩展的客户端可从全局侧栏或对话面板打开 Furina Progress；也可在插件会话调用 open_dashboard。所有刷新为只读本地 RPC，不发起模型推理。
+4. 备用方法：在桌面 Codex 内置 Browser（不是外部浏览器）按 Ctrl+T 输入 http://127.0.0.1:47841/，使用 Ctrl+Shift+B 切换分屏。此方法不要求安装 MCP 插件。仅本地客户端支持本机服务。
+5. 若修改默认端口，同时更新 .mcp.json 与 mcp.json 中的地址。无需暴露公共地址。
+
+MCP 侧栏仅展示任务名称、状态、测试状态、完成率及额度；不返回线程 UUID、原始日志、完整证据或详细阻塞文本。请勿在任务标题中写敏感信息。详细证据仍在普通本地看板。
+参考：[OpenAI Plugin Extensions](https://developers.openai.com/plugins/build/extensions)、[ChatGPT Browser](https://learn.chatgpt.com/docs/browser)。

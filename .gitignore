@@ -7,3 +7,4 @@ reports/
 *.lock
 .env
 node_modules/
+quota-settings.json

@@ -1,6 +1,6 @@
 ---
 name: furina-progress
-description: Maintain the Furina Progress local project dashboard when requested. Report verified milestones, task statuses, tests, and blockers for a configured project. No native update_plan tool, MCP server, or online service required.
+description: Maintain the Furina Progress local project dashboard when requested. Report verified milestones, task statuses, tests, and blockers for a configured project. No native update_plan tool or online service required.
 ---
 
 # Furina Progress
@@ -19,3 +19,10 @@ Replace revision 0 with the last read revision. A revision conflict means read t
 Task states: pending, running, done, blocked. Test states: pass, fail, pending, blocked. Done/pass require concrete actual evidence. Keep stable task IDs and retain incomplete tasks; explain plan changes. Don't infer progress from token usage, elapsed time or number of tool calls.
 
 Report at meaningful checkpoints: task start, phase completion, test result, blocker, or handoff. The main development session owns its project report; avoid concurrent writers. A native plan tool is entirely optional, not required. Do not interrupt work merely to update the dashboard. Do not include credentials, private user data or raw logs; if the reporter is unavailable, continue the original task and report the limitation accurately.
+
+## Shared quota protection
+At task start, each meaningful checkpoint and before expensive work, run:
+    node "<dashboard-directory>\quota.mjs" --check
+Exit code 0: continue. Exit code 2: a fresh shared quota window is at or below the locally configured threshold (default 2%); save changes and evidence, update the existing report, and end this turn at a safe boundary. Do not kill processes, touch other sessions or start new batches. Exit code 3: unknown or stale; never assume a reset; if the last snapshot was low, prioritize saving progress and ask the user to verify. Poll only at checkpoints. This is cooperative, not a hard real-time stop. Local quota-settings.json (optional) accepts stopPercent and maxAgeMinutes.
+## Open in Codex
+Use the Furina Progress plugin global or current-thread panel when supported. If the host has not discovered the plugin yet, open http://127.0.0.1:47841/ in the desktop Codex built-in Browser and split view. Ensure the local service is running; do not restart active development sessions. No cloud tunnel, no credentials, and no upload of original logs. The panel provides a redacted progress view; detailed evidence stays on the usual local dashboard.
