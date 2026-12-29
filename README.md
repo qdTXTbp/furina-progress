@@ -1,25 +1,251 @@
 # Furina Progress
 
-A local dashboard for monitoring structured project progress across multiple Codex sessions. It combines **explicit agent reports** with an optional read-only view of local Codex task events; it does not guess completion percentages from token usage or elapsed time.
+**一个为长期 Codex 开发任务设计的实时本地进度看板。**
 
-## Features
-- Per-project milestones, checklist, verified completion count, current tasks, tests, blockers and last update.
-- Optional native task state and plan event fallback. No native `update_plan`, MCP server, account, API key, model call, or network service required.
-- Authoritative session header matching, including continuation filenames with multiple IDs; bounded incremental JSONL reading.
-- Local-only HTTP server on `127.0.0.1:47841`, no external network requests.
-- Revision-aware atomic progress reports, a user-invoked Codex skill and packaged plugin manifest.
+Furina Progress 不通过 Token 使用量、运行时长或工具调用次数猜测完成度，而是读取会话主动上报的任务计划和验证结果。即使当前会话没有原生 `update_plan` 工具，也可以通过一个简单的本地命令持续上报。
 
-## Windows quick start
-1. Install Node.js 24 or a recent compatible Node runtime. Download or clone this repository.
-2. Copy `projects.example.json` to `projects.json`. Replace the entries with your own project names/IDs and optional native Codex thread UUIDs. Leave the thread empty to use report-only mode. Never commit your real projects.json or reports.
-3. Double-click `Start-Furina-Progress.cmd`, or run `node server.mjs`. Open http://127.0.0.1:47841/.
-4. Copy the `skills/furina-progress` folder to your Codex skills directory (typically `~/.codex/skills`). Tell each development session where this repository is installed, or set `FURINA_PROGRESS_HOME` in that session. Use `$furina-progress`, or read the skill's instructions directly when an existing session has not discovered newly installed skills.
-5. Read and submit project reports using `node report.mjs --project example --read` and `node report.mjs --project example --revision 0 --file report.json`. Use the revision returned by the read. The board updates automatically.
+> 版本：1.0.0 · Windows 本地运行 · 无需 API 密钥、云服务器、MCP 或 npm 依赖。
 
-Use `Stop-Furina-Progress.cmd` to stop only the dashboard. The development sessions keep running. The progress percentage is completed items divided by the current explicit plan size, not a prediction of release readiness.
+## 功能
 
-## Tests
-Run `node --test test.mjs` (synthetic data only). The source includes `.codex-plugin/plugin.json` and the standalone skill. Native CLI plugin registration is optional: copying the skill and launching the app is sufficient.
+| 模块 | 能做什么 |
+| --- | --- |
+| 项目总览 | 同时查看多个开发项目、任务完成情况、最近更新时间及会话状态 |
+| 任务清单 | 区分待开始、进行中、已完成、阻塞；显示完成依据 |
+| 测试及阻塞 | 每个项目独立记录测试通过、失败、待测、受阻和实际验证证据 |
+| 原生会话状态 | 可选读取已配置的 Codex 本机 JSONL 日志，显示运行、结束、中断以及结构化计划事件 |
+| 独立进度上报 | 即使没有 `update_plan`，也能通过 `report.mjs` 定期写入计划快照 |
+| Codex Skill | 内置 `$furina-progress`，协助会话在阶段完成、测试及阻塞时更新看板 |
+| 本机运行 | 只监听 `127.0.0.1`，不向外发送日志、项目数据或凭据 |
 
-## Privacy
-`projects.json`, `reports/`, session logs, credentials and local state must stay local. Only explicitly configured project logs are read, only structured events are retained in memory, and no raw logs are served. Initial reads are bounded to the last 256 MiB.
+**进度计算：** 已完成任务数量 / 当前计划任务总数。没有实际清单时显示「—」，而不是 0% 或虚构数字。该比例代表当前清单，不能代替最终发布验收。
+
+## 快速开始（Windows）
+
+### 1. 获取程序
+
+安装 [Node.js 24 LTS](https://nodejs.org/) 后，下载本仓库 ZIP 并解压，或使用 Git：
+
+```powershell
+git clone https://github.com/qdTXTbp/furina-progress.git
+cd furina-progress
+node --version
+```
+
+无需执行 npm install。建议把整个目录放在一个自己有写入权限的独立位置。
+
+### 2. 添加自己的项目
+
+复制示例配置：
+
+```powershell
+Copy-Item projects.example.json projects.json
+notepad projects.json
+```
+
+例如：
+
+```json
+[
+  {
+    "id": "example",
+    "name": "My Project",
+    "description": "多阶段代码开发与验收",
+    "thread": "",
+    "color": "#0e7490"
+  }
+]
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `id` | 项目唯一标识，小写字母开头，仅使用小写字母、数字及连字符；长度 2–40 |
+| `name` | 看板上的项目名称 |
+| `description` | 项目简短说明 |
+| `thread` | 可选：本机 Codex 会话 UUID。留空仍可使用独立上报；填入真实 UUID 后可读取该会话的结构化日志及状态 |
+| `color` | 项目强调色，建议使用六位十六进制颜色 |
+
+多个项目只需在 JSON 数组内增加记录，确保 ID 不重复。配置是本机文件，修改后重新启动看板。不要将真实 `projects.json` 提交到 Git。
+
+### 3. 启动看板
+
+双击 `Start-Furina-Progress.cmd`，或手动执行：
+
+```powershell
+node server.mjs
+```
+
+在浏览器打开：
+
+[http://127.0.0.1:47841/](http://127.0.0.1:47841/)
+
+页面会每约 2 秒自动更新。关闭页面不一定停止后台服务；双击 `Stop-Furina-Progress.cmd` 可只停止看板，不影响正在运行的开发会话。
+
+## 将看板连接到 Codex 会话
+
+### 推荐方式：安装独立 Skill
+
+从仓库根目录运行：
+
+```powershell
+$skillRoot = if ($env:CODEX_HOME) { Join-Path $env:CODEX_HOME 'skills' } else { Join-Path $HOME '.codex\skills' }
+New-Item -ItemType Directory -Path $skillRoot -Force | Out-Null
+Copy-Item .\skills\furina-progress -Destination $skillRoot -Recurse
+```
+
+若同名 Skill 已存在，请先检查版本，不要直接覆盖其他修改。
+
+在开发会话中输入以下提示词，将路径和项目 ID 换成你的实际值：
+
+```text
+请使用 $furina-progress。
+看板安装目录为 <dashboard-directory>，当前项目 ID 为 example。
+在开始时建立真实计划清单；每当重要阶段完成、测试结果变化或遇到阻塞，
+使用该目录的 report.mjs 上报任务状态、验证证据、当前阶段和测试结果。
+不要求原生 update_plan，不要停止当前开发，不要猜测完成度。
+```
+
+现有会话如果尚未加载新 Skill，直接让它阅读仓库中的 `SKILL.md` 即可。看板的「复制上报指令」也可以快速生成该项目的提示词；首次接入时确保会话知道看板的本地安装路径。
+
+仓库同时提供 `.codex-plugin/plugin.json` 插件清单和标准 Skill 目录。无需把它绑定到特定 Codex 版本或安装 MCP 服务才能使用。
+
+### 不安装 Skill：直接使用 CLI
+
+任何可以访问本机目录并执行 Node.js 的开发会话都可以上报，不依赖 Codex 特定工具。
+
+先查当前报告和 `revision`：
+
+```powershell
+node report.mjs --project example --read
+```
+
+首次使用时，返回的 revision 为 0。然后把真实任务清单写入一个临时 JSON 文件，例如：
+
+```json
+{
+  "milestone": "第一阶段：核心功能",
+  "summary": "下面仅为演示报告，请使用实际任务与验证结果替换。",
+  "tasks": [
+    {
+      "id": "baseline",
+      "title": "核对现有项目结构",
+      "status": "done",
+      "evidence": "示例：记录实际检查结果"
+    },
+    {
+      "id": "feature",
+      "title": "实现核心模块",
+      "status": "running",
+      "evidence": ""
+    },
+    {
+      "id": "test",
+      "title": "执行真实回归测试",
+      "status": "pending",
+      "evidence": ""
+    }
+  ],
+  "tests": [
+    {
+      "name": "集成测试",
+      "status": "pending",
+      "evidence": ""
+    }
+  ],
+  "blockers": []
+}
+```
+
+保存至一个临时位置后上报：
+
+```powershell
+node report.mjs --project example --revision 0 --file "C:\path\to\report.json"
+```
+
+会返回类似：
+
+```json
+{"ok":true,"project":"example","revision":1,"total":3,"done":1,"percent":33,"running":1,"blocked":0}
+```
+
+下一次先读取最新 revision，再提交更新后的完整清单。使用稳定的 task ID；保留尚未完成的任务。`done` 和 `pass` 必须有证据。版本冲突时先读取并合并，不要盲目覆盖其他上报。
+
+> 上述例子是格式演示，不是实际项目成果。实际开发中建议每个明确的阶段完成、测试结束、任务阻塞以及交付时上报，无需每秒调用模型。
+
+### 状态定义
+
+| 对象 | 可用状态 |
+| --- | --- |
+| 任务 | `pending` 待开始、`running` 进行中、`done` 已完成、`blocked` 阻塞 |
+| 测试 | `pending` 待测、`pass` 通过、`fail` 失败、`blocked` 受阻 |
+
+## 主要目录
+
+```text
+furina-progress/
+├─ server.mjs              本机看板服务
+├─ sessions.mjs            可选的只读会话事件识别
+├─ model.mjs               上报数据校验与任务统计
+├─ report.mjs              独立上报 CLI
+├─ projects.example.json   项目配置示例
+├─ index.html               看板页面
+├─ app.js                   页面渲染及自动刷新
+├─ style.css                看板样式
+├─ test.mjs                 自动化测试（合成数据）
+├─ Start-Furina-Progress.cmd
+├─ Stop-Furina-Progress.cmd
+├─ .codex-plugin/plugin.json
+└─ skills/furina-progress/SKILL.md
+```
+
+运行后生成的 `reports/` 和用户自己创建的 `projects.json` 都是本机数据，Git 默认忽略它们。
+
+## 常见问题
+
+**为什么进度是「—」？**  
+该项目尚未提交结构化计划，或当前原生会话没有记录计划。使用独立上报 CLI 即可显示真实任务比例。
+
+**没有 update_plan 工具怎么办？**  
+完全没有关系。通过 `report.mjs` 直接上报就是推荐方式，不需要任何原生计划工具。
+
+**新安装的 Skill 在已有会话中看不到？**  
+将安装目录中的 `SKILL.md` 路径发给当前会话，让它直接阅读；无需为了加载 Skill 停止或重启开发任务。
+
+**为什么显示「本轮结束」但进度不到 100%？**  
+本轮模型响应结束并不表示整个项目完成，看板不会把运行状态和任务完成率混为一谈。
+
+**为什么自己的会话状态是未知？**  
+检查 `thread` 是否是正确的本机会话 UUID，并确认本机存在可读的 Codex 日志。云端会话没有本地日志时，使用独立报告模式。对于超长记录，程序从末尾有限范围启动并增量读取；不保证还原全部历史。
+
+**端口冲突怎么办？**  
+默认端口为 47841。也可手动运行 `$env:FURINA_PROGRESS_PORT='47842'; node server.mjs`，访问对应端口。自定义端口时使用对应进程的终止命令，不使用针对默认端口的停止脚本。
+
+## 安全与隐私
+
+- 服务仅绑定本机回环地址，不对局域网或互联网开放。
+- 不请求账户 Token，不访问互联网，不需要额外模型调用。
+- 原生日志模式仅检查已配置项目的结构化事件，跳过超大记录，不复制或修改会话日志。
+- 报告和配置都保存到本机独立文件。不要把账号、令牌、完整命令输出或客户敏感信息写进任务证据。
+- 已经正在运行的 Codex 会话不需要重启；新增上报不会改变其原有代码、权限、工作区或模型设置。
+
+## 开发及测试
+
+```powershell
+node --test test.mjs
+```
+
+初版已验证 8 项自动化测试，覆盖无计划空态、完成度、证据校验、重复任务、并发版本冲突、续写文件识别、半行增量解析及大记录跳过。
+
+---
+
+## English quick start
+
+Furina Progress is a local, evidence-based development dashboard for multiple Codex projects.
+
+1. Install Node.js 24 and clone or extract this repository.
+2. Copy `projects.example.json` to `projects.json` and add your own projects. A local Codex thread UUID is optional.
+3. Run `node server.mjs` and open http://127.0.0.1:47841/.
+4. Install the bundled `furina-progress` skill or ask the active coding session to read `SKILL.md`.
+5. Use `node report.mjs --project example --read` to get the current revision, then submit a real task snapshot with `node report.mjs --project example --revision 0 --file report.json` (replace 0 with the current revision).
+
+No native `update_plan` tool, MCP server, additional model calls or cloud service is required. Reports are local, and unknown progress is never fabricated.
