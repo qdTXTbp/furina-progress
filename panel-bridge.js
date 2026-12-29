@@ -9,7 +9,7 @@ function rpc(method,params={}){
 window.addEventListener('message',e=>{if(e.source!==window.parent||!e.data||e.data.jsonrpc!=='2.0')return;const m=e.data;
  if(pending.has(m.id)){const x=pending.get(m.id);pending.delete(m.id);clearTimeout(x.timeout);if(e.origin&&e.origin!=='null')hostOrigin=e.origin;m.error?x.reject(new Error('桥接请求失败')):x.resolve(m.result);}
 });
-async function initBridge(){await rpc('ui/initialize',{appInfo:{name:'Furina Progress',version:'2.0.0'},appCapabilities:{},protocolVersion:'2026-01-26'});window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},hostOrigin);}
+async function initBridge(){await rpc('ui/initialize',{appInfo:{name:'Furina Progress',version:'2.1.0'},appCapabilities:{},protocolVersion:'2026-01-26'});window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},hostOrigin);}
 async function fpRead(){if(document.hidden)throw new Error('hidden');if(!ready){ready=initBridge().catch(e=>{ready=null;throw e;});}
  await ready;const r=await rpc('tools/call',{name:'read_dashboard',arguments:{}});const data=r?._meta?.['furina/dashboard']??r?.structuredContent?.dashboard;if(!data||!Array.isArray(data.projects))throw new Error('no dashboard data');return data;
 }

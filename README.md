@@ -4,7 +4,7 @@
 
 Furina Progress 不通过 Token 使用量、运行时长或工具调用次数猜测完成度，而是读取会话主动上报的任务计划和验证结果。即使当前会话没有原生 `update_plan` 工具，也可以通过一个简单的本地命令持续上报。
 
-> 版本：2.0.0 · Windows 本地运行 · 无需 API 密钥、云服务器或 npm 依赖，侧栏使用可选本地 MCP。
+> 版本：2.1.0 · Windows 本地运行 · 无需 API 密钥、云服务器或 npm 依赖，侧栏使用可选本地 MCP。
 
 ## 功能
 
@@ -231,10 +231,10 @@ furina-progress/
 ## 开发及测试
 
 ```powershell
-node --test test.mjs quota-test.mjs panel-test.mjs control-test.mjs view-test.mjs
+node --test test.mjs quota-test.mjs panel-test.mjs control-test.mjs view-test.mjs auto-context-test.mjs
 ```
 
-已提供 31 项自动化测试（含额度与侧栏），覆盖无计划空态、完成度、证据校验、重复任务、并发版本冲突、续写文件识别、半行增量解析、大记录跳过，以及带 UTF-8 BOM 的 Windows 项目配置（CLI 与 HTTP 启动）。
+已提供 34 项自动化测试（含额度与侧栏），覆盖无计划空态、完成度、证据校验、重复任务、并发版本冲突、续写文件识别、半行增量解析、大记录跳过，以及带 UTF-8 BOM 的 Windows 项目配置（CLI 与 HTTP 启动）。
 
 ---
 
@@ -295,3 +295,11 @@ MCP 侧栏仅展示任务名称、状态、测试状态、完成率及额度；�
 - 鼠标拖拽浮动图、触屏浮层、方向键/上下移动替代、目标指示和位置变化过渡；仅在实际完成率改变时更新动效，支持系统减少动态效果。
 - 仍然保留真实状态解释、确认和门槛、安全暂停以及原有本地网页/MCP Apps 控制接口。新偏好工具只接受 layout/theme 枚举并使用同一版本校验。
 - 使用合成数据进行2套设计预览对比，选择矩阵式总览。2026年12月验证四种窗口尺寸与双视图、浅/深色、原生桥接模拟宿主、搜索/筛选/排序、待续与陈旧记录、额度控制；不实际开启或中断真实开发会话。设计规范见 DESIGN.md。
+
+
+### 2.1 整行拖动及全局自动上报
+直接抓住项目整行/卡片进行拖动，无常驻手柄点或上下箭头。短按打开任务工作台；触屏长按后拖动，普通滑动保持滚动。键盘 Alt+Up/Down 与右键文字「上移/下移」仍可访问。
+
+可在 Codex 用户级 AGENTS.md 加入以下条件规则（替换成真实安装目录）：多阶段开发先在本机执行 node "<dashboard-directory>/auto-context.mjs" --current；仅 matched=true 时自动执行 furina-progress 的安全检查和上报，不要求手动复制提示词。只匹配注册的完整 CODEX_THREAD_ID，其他会话、缺失或重复匹配一律跳过；不依目录猜测、不写不相关报告。
+
+可选全局用户 hooks.json 中增加 SessionStart（startup|resume|compact）和 UserPromptSubmit command hook，执行 node "<dashboard-directory>/auto-context.mjs"（Windows 使用 commandWindows）。该脚本读取 stdin JSON 的 session_id/hook_event_name，只为匹配会话返回简短 additionalContext，不写报告、不读 transcript、忽略 prompt、不联网。Codex 要求用户通过正常的 /hooks 审查并信任新 hook，绝不绕过。已有会话必须重新加载全局指导或可信 hook；没有实时插入任意运行中会话的保证。官方文档：[AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) / [Hooks](https://learn.chatgpt.com/docs/hooks/)。

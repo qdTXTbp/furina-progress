@@ -1,6 +1,6 @@
 {
   "name": "furina-progress",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Local interactive project control dashboard and verified progress reporting skill",
   "skills": "./skills/",
   "interface": {
