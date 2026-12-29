@@ -303,3 +303,9 @@ MCP 侧栏仅展示任务名称、状态、测试状态、完成率及额度；�
 可在 Codex 用户级 AGENTS.md 加入以下条件规则（替换成真实安装目录）：多阶段开发先在本机执行 node "<dashboard-directory>/auto-context.mjs" --current；仅 matched=true 时自动执行 furina-progress 的安全检查和上报，不要求手动复制提示词。只匹配注册的完整 CODEX_THREAD_ID，其他会话、缺失或重复匹配一律跳过；不依目录猜测、不写不相关报告。
 
 可选全局用户 hooks.json 中增加 SessionStart（startup|resume|compact）和 UserPromptSubmit command hook，执行 node "<dashboard-directory>/auto-context.mjs"（Windows 使用 commandWindows）。该脚本读取 stdin JSON 的 session_id/hook_event_name，只为匹配会话返回简短 additionalContext，不写报告、不读 transcript、忽略 prompt、不联网。Codex 要求用户通过正常的 /hooks 审查并信任新 hook，绝不绕过。已有会话必须重新加载全局指导或可信 hook；没有实时插入任意运行中会话的保证。官方文档：[AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) / [Hooks](https://learn.chatgpt.com/docs/hooks/)。
+
+## 开源许可 / License
+
+本项目原创代码与文档采用 [MIT License](LICENSE)。第三方软件、商标及素材（如有）仍适用各自的权利或许可证。
+
+The original project code and documentation are licensed under the [MIT License](LICENSE). Third-party software, trademarks and assets, if any, remain subject to their respective terms.
