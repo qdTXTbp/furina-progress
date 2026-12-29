@@ -1,0 +1,23 @@
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+const stateLabel={running:'执行中',completed:'本轮结束',terminated:'已中断',indexing:'正在读取',unknown:'状态未知'};
+const taskLabel={pending:'待开始',running:'进行中',done:'已完成',blocked:'阻塞'};
+function fmt(t){if(!t)return '—';const d=new Date(t);return isNaN(+d)?'—':d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});}
+function section(label){const s=el('section','section');s.append(el('h4','',label));return s;}
+function renderCard(p){
+ const c=el('article','card');c.style.setProperty('--pc',p.color);
+ const h=el('div','cardhead');const title=el('div');title.append(el('h3','',p.name),el('div','description',p.description));h.append(title,el('span','badge '+p.native.status,stateLabel[p.native.status]||'未知'));c.append(h);
+ const report=p.report,items=report?.tasks||p.native.plan||[],pr=p.progress;
+ const prog=el('div','progress'),pl=el('div','progresslabel');pl.append(el('span','percent',pr.percent===null?'—':pr.percent+'%'),el('span','',pr.total?pr.done+' / '+pr.total+' 步完成':'无有效清单'));prog.append(pl);
+ const bar=el('div','bar'),fill=el('div','fill');fill.style.width=(pr.percent||0)+'%';bar.append(fill);prog.append(bar);
+ const source=p.source==='report'?'会话主动上报 · '+fmt(report.updatedAt):p.source==='native'?'原生计划工具 · '+fmt(p.native.planAt):'未上报计划 · 不估算完成率';
+ prog.append(el('div','provenance',source+' ｜ 最近日志 '+fmt(p.native.lastLogAt)));if(report&&p.native.status==='running'&&Date.now()-Date.parse(report.updatedAt)>15*60000)prog.append(el('div','provenance warning','15 分钟以上未上报，进度可能滞后'));c.append(prog);
+ const ms=section('当前阶段');ms.append(el('div','milestone',report?.milestone|| (p.source==='native'?'本轮原生计划':'等待会话上报')),el('div','muted',report?.summary|| (p.native.error||'任务完成度仅从显式清单计算。')));c.append(ms);
+ const ts=section('任务清单');const list=el('div','task-list');for(const t of items){const row=el('div','task '+t.status),info=el('div');info.append(el('div','',t.title));if(t.evidence)info.append(el('p','',t.evidence));row.append(el('span','ico',({done:'✓',running:'◉',blocked:'!',pending:'○'})[t.status]||'○'),info,el('span','label',taskLabel[t.status]||t.status));list.append(row);}
+ if(!items.length)list.append(el('div','empty','尚无计划事项；请让该会话上报任务。'));ts.append(list);c.append(ts);
+ const qs=section('测试与阻塞');const u=el('ul');for(const t of report?.tests||[])u.append(el('li','',({pass:'通过',fail:'失败',pending:'待测',blocked:'受阻'})[t.status]+' · '+t.name+(t.evidence?' · '+t.evidence:'')));for(const b of report?.blockers||[])u.append(el('li','warning','阻塞 · '+b));if(!u.children.length)qs.append(el('div','empty','暂无经上报的测试或阻塞。'));else qs.append(u);c.append(qs);
+ const a=el('div','cardactions');const open=el('a','action','打开会话');open.href='codex://threads/'+p.thread+'?hostId=local';const copy=el('button','mainbutton','复制上报指令');copy.onclick=async()=>{try{await navigator.clipboard.writeText('请使用 $furina-progress Skill，在本轮任务开始时为 '+p.id+' 上报真实任务清单；每个阶段完成或遇到阻塞时更新状态、测试与证据，不需要原生 update_plan 工具。若当前会话无法调用 Skill，请直接读取看板安装目录的 SKILL.md，并按其中的 report.mjs CLI 直接上报。不要停止当前开发，也不要虚构完成度。');copy.textContent='已复制';setTimeout(()=>copy.textContent='复制上报指令',1600)}catch{copy.textContent='复制失败，请手动复制说明'}};a.append(copy);if(p.thread)a.append(open);c.append(a);return c;
+}
+let stamp='';
+async function draw(){try{const res=await fetch('/api/projects',{cache:'no-store'});if(!res.ok)throw Error();const v=await res.json();const fingerprint=JSON.stringify(v.projects);document.querySelector('.live').classList.add('ok');$('connection').textContent='本地实时';$('checked').textContent='最近刷新 '+fmt(v.checkedAt);if(fingerprint===stamp)return;stamp=fingerprint;const g=$('grid');const scrolls=Array.from(g.querySelectorAll('.task-list')).map(x=>x.scrollTop);g.replaceChildren(...v.projects.map(renderCard));Array.from(g.querySelectorAll('.task-list')).forEach((x,i)=>x.scrollTop=scrolls[i]||0);const sum=$('summary');sum.replaceChildren();const m=[['项目',v.projects.length],['执行中',v.projects.filter(x=>x.native.status==='running').length],['有任务清单',v.projects.filter(x=>x.progress.total).length]];for(const [a,b]of m){const x=el('div','metric');x.append(el('b','',String(b)),el('small','',a));sum.append(x);}}catch{document.querySelector('.live').classList.remove('ok');$('connection').textContent='连接中断，保留最近画面';}}
+$('refresh').onclick=()=>{stamp='';draw()};draw();setInterval(draw,1800);

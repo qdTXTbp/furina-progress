@@ -1,0 +1,9 @@
+projects.json
+reports/
+*.log
+*.jsonl
+*.jsonl.zst
+*.tmp
+*.lock
+.env
+node_modules/

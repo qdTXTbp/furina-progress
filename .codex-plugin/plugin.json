@@ -1,0 +1,17 @@
+{
+  "name": "furina-progress",
+  "version": "1.0.0",
+  "description": "Local read-only project dashboard and explicit progress reporting skill",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Furina Progress",
+    "shortDescription": "Real-time verified task plan and project progress",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Skills"
+    ],
+    "defaultPrompt": [
+      "Use $furina-progress to report the current project plan and verified progress"
+    ]
+  }
+}
