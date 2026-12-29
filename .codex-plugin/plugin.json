@@ -1,11 +1,11 @@
 {
   "name": "furina-progress",
-  "version": "1.3.1",
-  "description": "Local read-only project dashboard and explicit progress reporting skill",
+  "version": "1.4.0",
+  "description": "Local interactive project control dashboard and verified progress reporting skill",
   "skills": "./skills/",
   "interface": {
     "displayName": "Furina Progress",
-    "shortDescription": "Real-time verified task plan and project progress",
+    "shortDescription": "Verified progress, priority control and safe session checkpoints",
     "category": "Developer Tools",
     "capabilities": [
       "Skills",

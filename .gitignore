@@ -8,3 +8,6 @@ reports/
 .env
 node_modules/
 quota-settings.json
+
+control-state.json
+runtime-settings.json
