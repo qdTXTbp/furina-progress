@@ -4,7 +4,7 @@
 
 Furina Progress 不通过 Token 使用量、运行时长或工具调用次数猜测完成度，而是读取会话主动上报的任务计划和验证结果。即使当前会话没有原生 `update_plan` 工具，也可以通过一个简单的本地命令持续上报。
 
-> 版本：1.5.0 · Windows 本地运行 · 无需 API 密钥、云服务器或 npm 依赖，侧栏使用可选本地 MCP。
+> 版本：2.0.0 · Windows 本地运行 · 无需 API 密钥、云服务器或 npm 依赖，侧栏使用可选本地 MCP。
 
 ## 功能
 
@@ -234,7 +234,7 @@ furina-progress/
 node --test test.mjs quota-test.mjs panel-test.mjs control-test.mjs view-test.mjs
 ```
 
-已提供 30 项自动化测试（含额度与侧栏），覆盖无计划空态、完成度、证据校验、重复任务、并发版本冲突、续写文件识别、半行增量解析、大记录跳过，以及带 UTF-8 BOM 的 Windows 项目配置（CLI 与 HTTP 启动）。
+已提供 31 项自动化测试（含额度与侧栏），覆盖无计划空态、完成度、证据校验、重复任务、并发版本冲突、续写文件识别、半行增量解析、大记录跳过，以及带 UTF-8 BOM 的 Windows 项目配置（CLI 与 HTTP 启动）。
 
 ---
 
@@ -287,3 +287,11 @@ MCP 侧栏仅展示任务名称、状态、测试状态、完成率及额度；�
 - 将会话总览改为紧凑导航列表 + 所选会话的详细工作台，窄窗口自适应双列导航与纵向详情。不再将所有项目详情和测试一起铺开。顶部额度保持可见，主要操作集中于所选会话，任务按优先级排序并默认只展示未完成项，提供名称搜索、状态筛选、分页与单独的测试/会话信息标签；拖拽有上下移动按钮和键盘替代。
 - 区分会话日志状态、报告计划状态和暂停请求的确认状态。真实 task_complete 即便起始事件在有界尾部范围外也能确认本轮结束。已经停止、未知或旧上报的 running 任务仅在 UI 中显示待续，不重写报告，也不虚增完成数；当前轮的真实报告才显示上报进行中。陈旧的未结束日志标为未知，不推断已经停工。已有安全暂停确认单独表达且不能覆盖更新的运行中会话。
 - 参考 [Linear Display options](https://linear.app/docs/display-options)、[GitHub Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/learning-about-projects/about-projects)、[Microsoft List/details](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/list-details)、[Carbon Data table](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)、[W3C Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements) 的交互原则；不是复刻任何专有界面。
+
+
+### 2.0 冰蓝工作台
+- 会话总览使用信息矩阵横向比较项目、阶段、状态、完成度、任务分布与更新时间；任务工作台使用侧栏与详细任务表。两种视图可互切，适配窄侧栏。
+- 冰蓝/藏青与少量香槟金的统一主题、线性 SVG 状态图标、浅色/深色/跟随系统，主题与布局偏好独立保存在现有本机控制状态中，不改变原任务报告、优先级或安全额度。
+- 鼠标拖拽浮动图、触屏浮层、方向键/上下移动替代、目标指示和位置变化过渡；仅在实际完成率改变时更新动效，支持系统减少动态效果。
+- 仍然保留真实状态解释、确认和门槛、安全暂停以及原有本地网页/MCP Apps 控制接口。新偏好工具只接受 layout/theme 枚举并使用同一版本校验。
+- 使用合成数据进行2套设计预览对比，选择矩阵式总览。2026年12月验证四种窗口尺寸与双视图、浅/深色、原生桥接模拟宿主、搜索/筛选/排序、待续与陈旧记录、额度控制；不实际开启或中断真实开发会话。设计规范见 DESIGN.md。

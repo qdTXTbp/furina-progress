@@ -3,7 +3,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readReport} from './model.mjs';import {QuotaMonitor,evaluate,settings} from './quota.mjs';
 const ROOT=path.dirname(fileURLToPath(import.meta.url));
 const read=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8').replace(/^\uFEFF/,''))}catch{return d}};
-export function loadControl(root){const v=read(path.join(root,'control-state.json'),{});return {revision:Number.isSafeInteger(v.revision)?v.revision:0,order:Array.isArray(v.order)?v.order:[],projects:v.projects&&typeof v.projects==='object'?v.projects:{}}}
+export const preferences=v=>({layout:['overview','workbench'].includes(v?.layout)?v.layout:'overview',theme:['system','light','dark'].includes(v?.theme)?v.theme:'system'});
+export function loadControl(root){const v=read(path.join(root,'control-state.json'),{});return {revision:Number.isSafeInteger(v.revision)?v.revision:0,order:Array.isArray(v.order)?v.order:[],projects:v.projects&&typeof v.projects==='object'?v.projects:{},preferences:preferences(v.preferences)}}
 export function projectControl(state,id){const v=Object.hasOwn(state.projects,id)?state.projects[id]:{};return {mode:v.mode==='pause'?'pause':'run',requestId:v.requestId||null,requestedAt:v.requestedAt||null,ackAt:v.ackAt||null,priorities:v.priorities&&typeof v.priorities==='object'?v.priorities:{},launch:v.launch||null}}
 function atomic(file,data){const tmp=file+'.'+crypto.randomUUID()+'.tmp';try{fs.writeFileSync(tmp,JSON.stringify(data,null,2),'utf8');fs.renameSync(tmp,file)}finally{try{fs.unlinkSync(tmp)}catch{}}}
 export function transaction(root,fn){const file=path.join(root,'control-state.json'),lock=file+'.lock';let fd;try{fd=fs.openSync(lock,'wx');const state=loadControl(root);const result=fn(state);state.revision++;atomic(file,state);return {state,result};}finally{if(fd!==undefined){fs.closeSync(fd);try{fs.unlinkSync(lock)}catch{}}}}
@@ -14,6 +15,7 @@ export function applyControl(root,projects,command,context={}){
  const ids=projects.map(p=>p.id),p=projects.find(x=>x.id===command.project),action=command.action;
  return transaction(root,s=>{
   if(command.revision!==s.revision)throw Error('看板已有更新，请刷新后重试');
+  if(action==='preferences'){if(command.layout===undefined&&command.theme===undefined)throw Error('缺少界面偏好');if(command.layout!==undefined&&!['overview','workbench'].includes(command.layout))throw Error('无效布局');if(command.theme!==undefined&&!['system','light','dark'].includes(command.theme))throw Error('无效主题');s.preferences=preferences({...s.preferences,...(command.layout===undefined?{}:{layout:command.layout}),...(command.theme===undefined?{}:{theme:command.theme})});return '界面偏好已保存';}
   if(action==='reorder'){
    if(!Array.isArray(command.order)||command.order.length!==ids.length||new Set(command.order).size!==ids.length||command.order.some(x=>!ids.includes(x)))throw Error('排序必须包含所有已登记项目');
    s.order=command.order;return '排序已保存';
