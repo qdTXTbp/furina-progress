@@ -4,7 +4,7 @@
 
 Furina Progress 不通过 Token 使用量、运行时长或工具调用次数猜测完成度，而是读取会话主动上报的任务计划和验证结果。即使当前会话没有原生 `update_plan` 工具，也可以通过一个简单的本地命令持续上报。
 
-> 版本：1.4.0 · Windows 本地运行 · 无需 API 密钥、云服务器或 npm 依赖，侧栏使用可选本地 MCP。
+> 版本：1.5.0 · Windows 本地运行 · 无需 API 密钥、云服务器或 npm 依赖，侧栏使用可选本地 MCP。
 
 ## 功能
 
@@ -231,10 +231,10 @@ furina-progress/
 ## 开发及测试
 
 ```powershell
-node --test test.mjs quota-test.mjs panel-test.mjs control-test.mjs
+node --test test.mjs quota-test.mjs panel-test.mjs control-test.mjs view-test.mjs
 ```
 
-已提供 25 项自动化测试（含额度与侧栏），覆盖无计划空态、完成度、证据校验、重复任务、并发版本冲突、续写文件识别、半行增量解析、大记录跳过，以及带 UTF-8 BOM 的 Windows 项目配置（CLI 与 HTTP 启动）。
+已提供 30 项自动化测试（含额度与侧栏），覆盖无计划空态、完成度、证据校验、重复任务、并发版本冲突、续写文件识别、半行增量解析、大记录跳过，以及带 UTF-8 BOM 的 Windows 项目配置（CLI 与 HTTP 启动）。
 
 ---
 
@@ -281,3 +281,9 @@ MCP 侧栏仅展示任务名称、状态、测试状态、完成率及额度；�
 - 继续按钮由用户确认后解除暂停；已在运行则不重复启动。可选配置 runtime-settings.json：复制 runtime-settings.example.json，填写可信官方 Codex CLI 绝对路径及各项目实际工作目录绝对路径。只有原会话已结束、有未完成任务、额度有效且高于阈值、CLI/目录正确且没有正在启动的同一任务时，才会调用官方 codex exec resume 原 UUID。该操作消耗正常额度，使用 workspace-write 沙箱，不绕过审批、不使用任意命令。未知状态/无配置时在原会话手动继续。CLI 发出请求不代表模型已成功执行；查看后续日志。不要同时在原桌面会话和 CLI 发起同一任务。
 - 原生侧栏使用 app-only MCP 控制工具；普通本地网页使用同源控制 API。动作使用随机本机凭证、版本校验并拒绝跨站来源。控制状态与 CLI 配置不提交 Git。默认只监听回环地址。
 - 已有会话应在恢复前重新阅读最新版 Skill。命令 node control.mjs --project example --check 提供控制状态、优先顺序和额度 gate；暂停后按 requestId 使用 --ack 确认，必须先保存最新报告。
+
+
+### 1.5.0 会话工作台与状态语义
+- 将会话总览改为紧凑导航列表 + 所选会话的详细工作台，窄窗口自适应双列导航与纵向详情。不再将所有项目详情和测试一起铺开。顶部额度保持可见，主要操作集中于所选会话，任务按优先级排序并默认只展示未完成项，提供名称搜索、状态筛选、分页与单独的测试/会话信息标签；拖拽有上下移动按钮和键盘替代。
+- 区分会话日志状态、报告计划状态和暂停请求的确认状态。真实 task_complete 即便起始事件在有界尾部范围外也能确认本轮结束。已经停止、未知或旧上报的 running 任务仅在 UI 中显示待续，不重写报告，也不虚增完成数；当前轮的真实报告才显示上报进行中。陈旧的未结束日志标为未知，不推断已经停工。已有安全暂停确认单独表达且不能覆盖更新的运行中会话。
+- 参考 [Linear Display options](https://linear.app/docs/display-options)、[GitHub Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/learning-about-projects/about-projects)、[Microsoft List/details](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/list-details)、[Carbon Data table](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)、[W3C Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements) 的交互原则；不是复刻任何专有界面。

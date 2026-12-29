@@ -13,7 +13,7 @@ test('giant tool data ignored',t=>{const d=fs.mkdtempSync(path.join(os.tmpdir(),
 test('UTF-8 BOM configuration works for CLI and HTTP server',async t=>{
  const d=fs.mkdtempSync(path.join(os.tmpdir(),'furina-bom-'));
  const root=path.dirname(fileURLToPath(import.meta.url));
- for(const f of ['server.mjs','report.mjs','model.mjs','sessions.mjs','quota.mjs','control.mjs','resume.mjs','mcp-panel.mjs','panel-bridge.js','index.html','app.js','style.css'])fs.copyFileSync(path.join(root,f),path.join(d,f));
+ for(const f of ['server.mjs','report.mjs','model.mjs','sessions.mjs','quota.mjs','control.mjs','resume.mjs','view-state.mjs','mcp-panel.mjs','panel-bridge.js','index.html','app.js','style.css'])fs.copyFileSync(path.join(root,f),path.join(d,f));
  fs.writeFileSync(path.join(d,'projects.json'),'\uFEFF'+JSON.stringify([{id:'example',name:'测试项目',thread:''}]),'utf8');
  const env={...process.env,CODEX_HOME:d,FURINA_PROGRESS_PORT:'0'};
  const cli=spawnSync(process.execPath,[path.join(d,'report.mjs'),'--project','example','--read'],{encoding:'utf8',env});
