@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{
  const origin='http://'+host+':'+server.address().port;
  if(req.headers.host!==host+':'+server.address().port){res.writeHead(403);return res.end();}
  function json(code,v){res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(v));}
- if(req.method==='GET'&&req.url==='/api/health')return json(200,{app:'furina-progress',version:'1.2.0'});
+ if(req.method==='GET'&&req.url==='/api/health')return json(200,{app:'furina-progress',version:'1.2.1'});
  if(req.method==='GET'&&req.url==='/api/quota')return json(200,evaluate(quotaMonitor.snap,settings(root)));
  if(req.url==='/mcp')return handleMcp(req,res,root,snapshot,origin);
  if(req.method==='GET'&&req.url==='/api/projects')return json(200,snapshot());

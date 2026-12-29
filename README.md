@@ -4,7 +4,7 @@
 
 Furina Progress 不通过 Token 使用量、运行时长或工具调用次数猜测完成度，而是读取会话主动上报的任务计划和验证结果。即使当前会话没有原生 `update_plan` 工具，也可以通过一个简单的本地命令持续上报。
 
-> 版本：1.2.0 · Windows 本地运行 · 无需 API 密钥、云服务器或 npm 依赖，侧栏使用可选本地 MCP。
+> 版本：1.2.1 · Windows 本地运行 · 无需 API 密钥、云服务器或 npm 依赖，侧栏使用可选本地 MCP。
 
 ## 功能
 
@@ -264,3 +264,6 @@ No native `update_plan` tool, MCP server, additional model calls or cloud servic
 
 MCP 侧栏仅展示任务名称、状态、测试状态、完成率及额度；不返回线程 UUID、原始日志、完整证据或详细阻塞文本。请勿在任务标题中写敏感信息。详细证据仍在普通本地看板。
 参考：[OpenAI Plugin Extensions](https://developers.openai.com/plugins/build/extensions)、[ChatGPT Browser](https://learn.chatgpt.com/docs/browser)。
+
+### 1.2.1 专用按钮
+原生入口名为「进度看板」，带独立进度图标。支持的桌面客户端在全局侧栏或会话内容面板选择该按钮即可打开，无需给模型发消息。安装后的全局入口也可使用官方 codex://plugins/<plugin-id>@<marketplace>/app/open_dashboard?path=%2F 深链接；插件市场名称以实际安装为准。当前已打开的会话可能需要重新加载插件。

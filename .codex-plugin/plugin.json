@@ -1,6 +1,6 @@
 {
   "name": "furina-progress",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Local read-only project dashboard and explicit progress reporting skill",
   "skills": "./skills/",
   "interface": {
@@ -13,9 +13,11 @@
       "Read"
     ],
     "defaultPrompt": [
-      "打开 Furina Progress 项目进度侧栏",
-      "Use Furina Progress to report verified progress"
-    ]
+      "打开进度看板",
+      "Report verified project progress"
+    ],
+    "composerIcon": "./assets/progress.png",
+    "logo": "./assets/progress.png"
   },
   "mcpServers": "./.mcp.json"
 }
