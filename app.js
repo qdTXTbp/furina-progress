@@ -54,7 +54,7 @@ function renderProjects(force=false){
 function quota(q){
  const wrap=$('quota');wrap.replaceChildren();const rows=el('div','quota-rows');
  const title=el('div','quota-title');title.append(el('strong','','共享额度'),el('span','badge '+(q.gate==='pause'?'terminated':q.status==='fresh'?'running':''),q.gate==='pause'?'安全停工':q.status==='fresh'?'有效快照':q.status==='stale'?'历史快照':'未知'));rows.append(title);
- for(const w of q.windows||[]){const line=el('div','quota-line');line.append(el('span','quota-kind',w.windowMinutes===10080?'周额度':w.windowMinutes===300?'5 小时':w.windowMinutes+' 分钟'),el('strong','quota-percent',Number.isFinite(w.remainingPercent)?w.remainingPercent+'%':'—'),makeBar(w.remainingPercent),el('span','quota-time','重置 '+timeLeft(w.resetInSeconds)));rows.append(line);}
+ for(const w of q.windows||[]){const line=el('div','quota-line');line.append(el('span','quota-kind',w.windowMinutes===10080?'周额度':w.windowMinutes===300?'5 小时':w.windowMinutes+' 分钟'),el('strong','quota-percent',Number.isFinite(w.remainingPercent)?w.remainingPercent+'%':'—'),makeBar(w.remainingPercent),el('span','quota-time',(w.status&&w.status!=='fresh'?'快照已过期 · ':'')+'重置 '+timeLeft(w.resetInSeconds)));rows.append(line);}
  if(!q.windows?.length)rows.append(el('span','muted','尚无可核实的额度快照'));
  wrap.append(rows);
  const note=el('div','quota-note'+(q.gate==='pause'?' warning':''));note.textContent='阈值 '+q.stopPercent+'% · 记录 '+fmt(q.observedAt)+(q.gate==='pause'?' · 请在阶段边界保存并结束本轮':q.status==='stale'?' · 记录陈旧，不能判断是否重置':' · 日志快照，非实时账户 API');wrap.append(note);

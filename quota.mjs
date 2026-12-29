@@ -47,10 +47,11 @@ export function evaluate(snapshot,cfg=settings(),now=Date.now()){
  const base={source:'local-codex-log-snapshot',checkedAt:new Date(now).toISOString(),stopPercent:cfg.stopPercent,maxAgeMinutes:cfg.maxAgeMinutes};
  if(!snapshot)return {...base,status:'unknown',gate:'unknown',observedAt:null,windows:[],reason:'没有可核实的本地额度记录'};
  const age=Math.max(0,(now-snapshot.observedAt)/1000);
- const windows=snapshot.windows.map(w=>({...w,remainingPercent:Math.round(w.remainingPercent*100)/100,resetAt:w.resetAt?new Date(w.resetAt).toISOString():null,resetInSeconds:w.resetAt?Math.max(0,Math.ceil((w.resetAt-now)/1000)):null}));
- const stale=age>cfg.maxAgeMinutes*60||snapshot.windows.some(w=>w.resetAt&&w.resetAt<=now);
- const low=snapshot.windows.some(w=>w.remainingPercent<=cfg.stopPercent+1e-8);
- return {...base,status:stale?'stale':'fresh',gate:stale?'unknown':low?'pause':'continue',observedAt:new Date(snapshot.observedAt).toISOString(),ageSeconds:Math.floor(age),windows,reason:stale?'历史快照，不能确认当前额度或重置':low?'达到预留阈值，请在安全阶段保存进度并结束本轮':'额度高于预留阈值'};
+ const old=age>cfg.maxAgeMinutes*60||snapshot.observedAt>now+60000;
+ const windows=snapshot.windows.map(w=>({...w,status:old?'stale':w.resetAt&&w.resetAt<=now?'expired':'fresh',remainingPercent:Math.round(w.remainingPercent*100)/100,resetAt:w.resetAt?new Date(w.resetAt).toISOString():null,resetInSeconds:w.resetAt?Math.max(0,Math.ceil((w.resetAt-now)/1000)):null}));
+ const stale=windows.some(w=>w.status!=='fresh'),low=snapshot.windows.some((w,i)=>windows[i].status==='fresh'&&w.remainingPercent<=cfg.stopPercent+1e-8);
+ const gate=low?'pause':stale?'unknown':'continue';
+ return {...base,status:stale?'stale':'fresh',gate,observedAt:new Date(snapshot.observedAt).toISOString(),ageSeconds:Math.floor(age),windows,reason:low?'仍有效的额度窗口已达到预留阈值，请在安全阶段保存进度并结束本轮':stale?'部分或全部历史快照，不能确认当前额度或重置':'额度高于预留阈值'};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
  const cfg=settings(),q=evaluate(new QuotaMonitor().poll(),cfg);
