@@ -18,7 +18,7 @@ Replace revision 0 with the last read revision. A revision conflict means read t
 ```
 Task states: pending, running, done, blocked. Test states: pass, fail, pending, blocked. Done/pass require concrete actual evidence. Keep stable task IDs and retain incomplete tasks; explain plan changes. Don't infer progress from token usage, elapsed time or number of tool calls.
 
-Report at meaningful checkpoints: task start, phase completion, test result, blocker, or handoff. The main development session owns its project report; avoid concurrent writers. A native plan tool is entirely optional, not required. Do not interrupt work merely to update the dashboard. Do not include credentials, private user data or raw logs; if the reporter is unavailable, continue the original task and report the limitation accurately.
+Passive local observation is the default; do not make additional model calls just to refresh progress. The background dashboard reads structured log events, native plan updates, command exits, file changes, tool replies and numeric test summaries. Preserve an existing confirmed plan and never infer its completion from activity counts. Use the manual report CLI only when a new or changed task plan is needed and no authoritative native plan is available, at key verified acceptance/handoff, when recording a material blocker or safe pause, or when explicitly requested. Do not write repetitive JSON on each task or test event. The main development session owns its project report; avoid concurrent writers. A native plan tool is entirely optional, not required. Do not interrupt work merely to update the dashboard. Do not include credentials, private user data or raw logs; if the reporter is unavailable, continue the original task and report the limitation accurately.
 
 ## Default development workflow
 
@@ -30,7 +30,7 @@ For multi-stage development, use three stages: complete the planned features fir
 Keep necessary compilation, targeted smoke checks and safety checks during implementation. Fix blockers, data-integrity risks, major regressions and user-specified urgent defects immediately. Quota protection, pause requests and dependencies remain binding. Follow explicit task-specific user direction (including bug-only or test-only tasks) instead of expanding the scope. Report real phase transitions and preserve unfinished tasks.
 
 ## Shared quota protection
-At task start, each meaningful checkpoint and before expensive work, run:
+At task start, each meaningful checkpoint and before expensive work, run the quota check (control.mjs --check includes the quota check; do not repeat both at the same checkpoint):
     node "<dashboard-directory>\quota.mjs" --check
 Exit code 0: continue. Exit code 2: a fresh shared quota window is at or below the locally configured threshold (default 2%); save changes and evidence, update the existing report, and end this turn at a safe boundary. Do not kill processes, touch other sessions or start new batches. Exit code 3: unknown or stale; never assume a reset; if the last snapshot was low, prioritize saving progress and ask the user to verify. Poll only at checkpoints. This is cooperative, not a hard real-time stop. Local quota-settings.json (optional) accepts stopPercent and maxAgeMinutes.
 ## Open in Codex

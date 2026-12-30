@@ -1,19 +1,30 @@
 import fs from 'node:fs'; import path from 'node:path';
+import {PassiveObserver} from './observer.mjs';
 const MiB=1024*1024;
 const active=['task_started'],ended=['task_complete','task_completed','turn_aborted','turn_failed'];
 export class SessionState {
- constructor(){this.file=null;this.offset=0;this.buffer=Buffer.alloc(0);this.drop=false;this.turn=null;this.status='unknown';this.startedAt=null;this.endedAt=null;this.lastLogAt=null;this.plan=[];this.planAt=null;this.error=null;}
+ constructor(){this.file=null;this.offset=0;this.buffer=Buffer.alloc(0);this.drop=false;this.turn=null;this.status='unknown';this.startedAt=null;this.endedAt=null;this.lastLogAt=null;this.plan=[];this.planAt=null;this.error=null;this.observer=new PassiveObserver();this.pendingPlans=new Map();this.planSequence=0;this.lastPlanSequence=0;}
  accept(line){
- if(!line.includes('task_started')&&!line.includes('task_complete')&&!line.includes('turn_aborted')&&!line.includes('turn_failed')&&!line.includes('plan_update')&&!line.includes('update_plan')&&!line.includes('"plan"'))return;
- let r;try{r=JSON.parse(line.toString('utf8'));}catch{return;}const p=r.payload||{},t=p.type,turn=p.turn_id||p.turnId;
+ if(!line.includes('task_started')&&!line.includes('task_complete')&&!line.includes('turn_aborted')&&!line.includes('turn_failed')&&!line.includes('plan_update')&&!line.includes('update_plan')&&!line.includes('"plan"')&&!line.includes('item_completed')&&!line.includes('function_call_output')&&!line.includes('custom_tool_call_output'))return;
+ let r;try{r=JSON.parse(line.toString('utf8'));}catch{return;}this.observer.accept(r);const p=r.payload||{},t=p.type,turn=p.turn_id||p.turnId;
  if(r.type==='event_msg'&&active.includes(t)){
- if(turn&&turn!==this.turn){this.turn=turn;this.status='running';this.startedAt=r.timestamp;this.endedAt=null;this.plan=[];this.planAt=null;}return;
+ if(turn&&turn!==this.turn){this.turn=turn;this.status='running';this.startedAt=r.timestamp;this.endedAt=null;this.plan=[];this.planAt=null;this.pendingPlans.clear();this.planSequence=0;this.lastPlanSequence=0;}return;
  }
  if(turn&&this.turn&&turn!==this.turn)return;
  if(r.type==='event_msg'&&ended.includes(t)){/* A bounded tail can include a genuine terminal event but not its start. */if(turn){if(!this.turn){this.turn=turn;this.startedAt=Number.isFinite(p.started_at)?new Date(p.started_at*1000).toISOString():null;}this.status=t==='turn_aborted'||t==='turn_failed'||p.error||['failed','cancelled','canceled','incomplete'].includes(p.status)?'terminated':'completed';this.endedAt=r.timestamp||null;}return;}
  if(!this.turn||this.status!=='running')return;
- let values;if(r.type==='event_msg'&&['plan','plan_update'].includes(t))values=p.plan;
- if(r.type==='response_item'&&['function_call','custom_tool_call'].includes(t)&&String(p.name||'').endsWith('update_plan')){try{values=JSON.parse(p.arguments||p.input||'{}').plan}catch{}}
+ let values;
+ // A canonical plan event is authoritative; an outbound request is not completion.
+ if(r.type==='event_msg'&&['plan','plan_update'].includes(t)&&Array.isArray(p.plan)){values=p.plan;this.lastPlanSequence=++this.planSequence;this.pendingPlans.clear();}
+ if(r.type==='response_item'&&['function_call','custom_tool_call'].includes(t)&&p.name==='update_plan'&&typeof p.call_id==='string'){
+  try{const requested=JSON.parse(p.arguments||p.input||'{}').plan;if(Array.isArray(requested)){this.pendingPlans.set(p.call_id,{plan:requested,seq:++this.planSequence});if(this.pendingPlans.size>64)this.pendingPlans.delete(this.pendingPlans.keys().next().value)}}catch{}
+ }
+ if(r.type==='response_item'&&['function_call_output','custom_tool_call_output'].includes(t)&&typeof p.call_id==='string'){
+  const pending=this.pendingPlans.get(p.call_id);this.pendingPlans.delete(p.call_id);
+  // Strict, known positive acknowledgement only; arbitrary outputs, failures and tail-only receipts are not plans.
+  const accepted=typeof p.output==='string'&&/^Plan updated\.?$/.test(p.output.trim());
+  if(pending&&accepted&&pending.seq>this.lastPlanSequence){values=pending.plan;this.lastPlanSequence=pending.seq;}
+ }
  if(Array.isArray(values)){this.plan=values.slice(0,200).map((x,i)=>({id:'native-'+i,title:String(x.step||x.content||'任务').slice(0,180),status:x.status==='completed'?'done':/in.?progress/i.test(x.status)?'running':'pending',evidence:''}));this.planAt=r.timestamp;}
  }
  poll(file,maxInitial=32*MiB){
@@ -33,7 +44,7 @@ export class SessionState {
   this.error=null;this.catchingUp=this.offset<size;
   }catch{this.error='暂时无法读取会话日志';}
  }
- snapshot(now=Date.now()){const staleRun=this.status==='running'&&(!this.lastLogAt||now-Date.parse(this.lastLogAt)>10*60*1000);return {status:this.error?'unknown':this.catchingUp?'indexing':staleRun?'unknown':this.status,startedAt:this.startedAt,endedAt:this.endedAt,lastLogAt:this.lastLogAt,plan:this.plan,planAt:this.planAt,error:this.error|| (staleRun?'较长时间没有新日志，不能确认仍在运行':null)};}
+ snapshot(now=Date.now()){const staleRun=this.status==='running'&&(!this.lastLogAt||now-Date.parse(this.lastLogAt)>10*60*1000);return {status:this.error?'unknown':this.catchingUp?'indexing':staleRun?'unknown':this.status,startedAt:this.startedAt,endedAt:this.endedAt,lastLogAt:this.lastLogAt,plan:this.plan,planAt:this.planAt,activity:this.observer.snapshot(),error:this.error|| (staleRun?'较长时间没有新日志，不能确认仍在运行':null)};}
 }
 export function discover(home,projects){
  const found=new Map(),root=path.join(home,'sessions');let entries=[];try{entries=fs.readdirSync(root,{recursive:true})}catch{return found;}

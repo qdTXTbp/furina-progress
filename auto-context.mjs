@@ -9,7 +9,7 @@ export function hookContext(root,input){
  const id=identify(root,input?.session_id);if(!id)return null;
  // Only the exact configured root conversation is matched. Never read prompt or transcript text.
  const cmd=path.join(root,'control.mjs');
- return {hookSpecificOutput:{hookEventName:event,additionalContext:'Furina Progress：当前是已登记项目 '+id+'。多阶段开发任务自动使用 $furina-progress，无需用户复制提示词；开始、任务交接、重要测试或停工前运行 node "'+cmd+'" --project '+id+' --check，按用户优先级与安全额度处理，并用 report.mjs 保存真实证据和恢复步骤。不改其他会话，不强杀进程。默认开发顺序：先完成功能,再修复问题和bug,再集中测试；保留必要的局部验证，立即处理阻塞或安全问题；额度与暂停保护优先，用户本轮明确指定的顺序优先。'}};
+ return {hookSpecificOutput:{hookEventName:event,additionalContext:'Furina Progress：当前是已登记项目 '+id+'。多阶段开发任务自动使用 $furina-progress，无需用户复制提示词；开始、任务交接、重要测试或停工前运行 node "'+cmd+'" --project '+id+' --check，按用户优先级与安全额度处理。看板默认纯本地增量观察，日常不额外主动上报；仅明确计划新增或变更、关键验收、重大阻塞、安全停工或用户要求时用 report.mjs 保存真实证据和恢复步骤。不改其他会话，不强杀进程。默认开发顺序：先完成功能,再修复问题和bug,再集中测试；保留必要的局部验证，立即处理阻塞或安全问题；额度与暂停保护优先，用户本轮明确指定的顺序优先。'}};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
  if(process.argv.includes('--current')){const p=identify(ROOT,process.env.CODEX_THREAD_ID);console.log(JSON.stringify({matched:!!p,project:p}));}
