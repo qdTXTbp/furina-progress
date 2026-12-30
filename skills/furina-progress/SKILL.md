@@ -29,6 +29,14 @@ For multi-stage development, use three stages: complete the planned features fir
 
 Keep necessary compilation, targeted smoke checks and safety checks during implementation. Fix blockers, data-integrity risks, major regressions and user-specified urgent defects immediately. Quota protection, pause requests and dependencies remain binding. Follow explicit task-specific user direction (including bug-only or test-only tasks) instead of expanding the scope. Report real phase transitions and preserve unfinished tasks.
 
+## Independent development, repair and testing progress
+
+Keep the overall task list intact. At an already necessary reporting checkpoint, report `currentPhase` and independent `stageTasks` lists with the actual planned feature deliverables, defect fixes and verification cases. Any phase list may be omitted to preserve prior evidence; provide an empty array only if the phase is explicitly empty. Each list uses stable IDs, title, status (pending/running/done/blocked/unknown) and evidence; done requires concrete evidence. For a task belonging wholly to one phase, attach the optional `phase` key (development/repair/test) instead of duplicating it. Never set development to done merely because a test command ran, never require final acceptance to mark an already implemented feature finished, and never mark tests passed merely because code exists. Do not make an extra reporting/model call solely to populate the stage dashboard. On the next natural checkpoint, use records already in scope. The dashboard labels legacy partial groups and historical tests independently; an absent denominator is displayed as unknown, not 0% or 100%.
+
+```json
+{"currentPhase":"repair","stageTasks":{"development":[{"id":"feature-a","title":"Implement interface","status":"done","evidence":"Implementation commit and source review"}],"repair":[{"id":"bug-a","title":"Fix incorrect focus","status":"running","evidence":""}],"test":[{"id":"qa-a","title":"End-to-end regression","status":"pending","evidence":""}]}}
+```
+
 ## Shared quota protection
 At task start, each meaningful checkpoint and before expensive work, run the quota check (control.mjs --check includes the quota check; do not repeat both at the same checkpoint):
     node "<dashboard-directory>\quota.mjs" --check
