@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{
  const origin='http://'+host+':'+server.address().port;
  if(req.headers.host!==host+':'+server.address().port){res.writeHead(403);return res.end();}
  function json(code,v){res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(v));}
- if(req.method==='GET'&&req.url==='/api/health')return json(200,{app:'furina-progress',version:'2.1.0',observer:'passive-v1'});
+ if(req.method==='GET'&&req.url==='/api/health')return json(200,{app:'furina-progress',version:'2.1.1',observer:'passive-v2'});
  if(req.method==='GET'&&req.url==='/api/quota')return json(200,evaluate(quotaMonitor.snap,settings(root)));
  if(req.url==='/mcp')return handleMcp(req,res,root,snapshot,origin,action);
  if(req.method==='POST'&&req.url==='/api/control'){if(req.headers.origin!==origin||req.headers['x-progress-action']!=='control'||!String(req.headers['content-type']).startsWith('application/json'))return json(403,{error:'禁止跨站控制'});let size=0,parts=[],bad=false;req.on('data',b=>{size+=b.length;if(size>32768){if(!bad){bad=true;json(413,{error:'请求过大'});}return;}parts.push(b)});req.on('end',()=>{if(bad)return;try{json(200,action(JSON.parse(Buffer.concat(parts).toString('utf8'))))}catch(e){json(409,{error:e.message})}});return;}

@@ -2,6 +2,22 @@ import fs from 'node:fs'; import path from 'node:path';
 import {PassiveObserver} from './observer.mjs';
 const MiB=1024*1024;
 const active=['task_started'],ended=['task_complete','task_completed','turn_aborted','turn_failed'];
+// Recover the last explicit lifecycle record before the initial incremental-read window.
+// Read only bounded chunks, inspect complete JSONL records, and never infer running from text.
+export function lifecycleBefore(file,before,size,maxBack=512*MiB){
+ if(before<=0)return null;
+ const lower=Math.max(0,before-maxBack),overlap=MiB,chunkSize=8*MiB,keys=[...active,...ended];let fd;
+ try{fd=fs.openSync(file,'r');let end=Math.min(size,before+overlap);
+  while(end>lower){const start=Math.max(lower,end-chunkSize);const b=Buffer.alloc(end-start),n=fs.readSync(fd,b,0,b.length,start),buf=b.subarray(0,n);let cursor=buf.length;
+   while(cursor>0){const pos=Math.max(...keys.map(k=>buf.lastIndexOf(k,cursor-1)));if(pos<0)break;cursor=pos;const prev=buf.lastIndexOf(10,pos),next=buf.indexOf(10,pos);if((prev<0&&start>0)||next<0||next-prev>MiB||start+prev+1>before)continue;
+    try{const line=buf.subarray(prev+1,next),r=JSON.parse(line.toString('utf8')),p=r.payload||{};if(r.type==='event_msg'&&keys.includes(p.type)&&typeof(p.turn_id||p.turnId)==='string'&&Number.isFinite(Date.parse(r.timestamp)))return Buffer.from(line);}catch{}
+   }
+   if(start===lower)break;end=start+overlap;
+  }
+ }catch{}finally{if(fd!==undefined)fs.closeSync(fd)}
+ return null;
+}
+
 export class SessionState {
  constructor(){this.file=null;this.offset=0;this.buffer=Buffer.alloc(0);this.drop=false;this.turn=null;this.status='unknown';this.startedAt=null;this.endedAt=null;this.lastLogAt=null;this.plan=[];this.planAt=null;this.error=null;this.observer=new PassiveObserver();this.pendingPlans=new Map();this.planSequence=0;this.lastPlanSequence=0;}
  accept(line){
@@ -30,7 +46,7 @@ export class SessionState {
  poll(file,maxInitial=32*MiB){
   if(!file){this.error='尚无本机活动日志';return;}
   try{const st=fs.statSync(file),size=st.size;
-  if(this.file!==file||size<this.offset){Object.assign(this,new SessionState());this.file=file;this.offset=Math.max(0,size-maxInitial);this.drop=this.offset>0;}
+  if(this.file!==file||size<this.offset){Object.assign(this,new SessionState());this.file=file;this.offset=Math.max(0,size-maxInitial);this.drop=this.offset>0;if(this.offset>0){const seed=lifecycleBefore(file,this.offset,size);if(seed)this.accept(seed);}}
   this.lastLogAt=st.mtime.toISOString();
   if(size>this.offset){let fd=fs.openSync(file,'r');try{let budget=32*MiB;const buf=Buffer.alloc(MiB);
    while(this.offset<size&&budget>0){const n=fs.readSync(fd,buf,0,Math.min(buf.length,size-this.offset,budget),this.offset);if(!n)break;this.offset+=n;budget-=n;const chunk=buf.subarray(0,n);let i=0;

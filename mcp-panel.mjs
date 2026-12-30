@@ -1,5 +1,5 @@
 import fs from 'node:fs';import path from 'node:path';
-export const URI='ui://furina-progress/dashboard.html',MIME='text/html;profile=mcp-app';
+export const URI='ui://furina-progress/dashboard-passive-v2.html',LEGACY_URI='ui://furina-progress/dashboard.html',MIME='text/html;profile=mcp-app';
 const schema={type:'object',properties:{},additionalProperties:false};
 const annotations={readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false};
 export const tools=[
@@ -24,13 +24,13 @@ export function dispatch(r,root,getSnapshot,applyAction){
  if(!Object.hasOwn(r,'id'))return null;
  const reply=result=>({jsonrpc:'2.0',id:r.id,result}),error=(code,message)=>({jsonrpc:'2.0',id:r.id,error:{code,message}});
  switch(r.method){
- case 'initialize':return reply({protocolVersion:['2025-03-26','2025-06-18','2025-11-25','2026-01-26'].includes(r.params?.protocolVersion)?r.params.protocolVersion:'2025-11-25',capabilities:{tools:{listChanged:false},resources:{listChanged:false}},serverInfo:{name:'furina-progress',title:'Furina Progress',version:'2.1.0',icons:[{src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB5klEQVR4nO2bMVLDMBBFv/+4o6MIvQ/BKaDiBFRwBBoqZhiOABUnSBXOoz4UXAGGIjNGyLa0UmytN69ybK/i9yXH8sQGTtimkRZuru6+URGfH28il0azdIkwmjWJS4LgWuVjj525DdTOlAOlhZoYc2FqgVaGnBi7Y824x/Oo/UJuhHIO8rEh+DRae39IuHv6Sro8EgrJkfdpYVT83wjYVD78S8r3XVsoICSf0+t9Wijs9bPLZ+x3f9ddXN+LvoNQKB9iv3tdTwAuIP8rPiSfE0KLI0uknKupvV6C9hiN9kX6y2NhjP3K++d71QG4kSlpKIxjXNsXCcBNiPjbx4KaS75YADG92F9euteLBuAEk5RQGEvIZwdQYoa2lHhWAK6iITx7AK6A/Pb9ZXDbze0D5oQlhnwp+ZjtiwbQeaKpQz5Wbs4QmFpwkNZ4vhe7GepWIl/t3eCcEMYhjEMYp80prmlCM/sI2FY2oZk1gG2FExophHEI4xDGIYxDGIcwDmEcwjiEcSgpip3n+/tJ62L/+5c8I0AImZIZ2i6tm5KTPiDR9D/U/pxQKdQ/JlcSwjgs8dqJJnxHwjj0V6x5FITcGLujdoacmFqgkTEXSgu1MOXA3AZqJubYm5QGzb44qSEMzSP1BBbkBwQv0nhRrQl7AAAAAElFTkSuQmCC',mimeType:'image/png',sizes:['64x64']}]}});
+ case 'initialize':return reply({protocolVersion:['2025-03-26','2025-06-18','2025-11-25','2026-01-26'].includes(r.params?.protocolVersion)?r.params.protocolVersion:'2025-11-25',capabilities:{tools:{listChanged:false},resources:{listChanged:false}},serverInfo:{name:'furina-progress',title:'Furina Progress',version:'2.1.1',icons:[{src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB5klEQVR4nO2bMVLDMBBFv/+4o6MIvQ/BKaDiBFRwBBoqZhiOABUnSBXOoz4UXAGGIjNGyLa0UmytN69ybK/i9yXH8sQGTtimkRZuru6+URGfH28il0azdIkwmjWJS4LgWuVjj525DdTOlAOlhZoYc2FqgVaGnBi7Y824x/Oo/UJuhHIO8rEh+DRae39IuHv6Sro8EgrJkfdpYVT83wjYVD78S8r3XVsoICSf0+t9Wijs9bPLZ+x3f9ddXN+LvoNQKB9iv3tdTwAuIP8rPiSfE0KLI0uknKupvV6C9hiN9kX6y2NhjP3K++d71QG4kSlpKIxjXNsXCcBNiPjbx4KaS75YADG92F9euteLBuAEk5RQGEvIZwdQYoa2lHhWAK6iITx7AK6A/Pb9ZXDbze0D5oQlhnwp+ZjtiwbQeaKpQz5Wbs4QmFpwkNZ4vhe7GepWIl/t3eCcEMYhjEMYp80prmlCM/sI2FY2oZk1gG2FExophHEI4xDGIYxDGIcwDmEcwjiEcSgpip3n+/tJ62L/+5c8I0AImZIZ2i6tm5KTPiDR9D/U/pxQKdQ/JlcSwjgs8dqJJnxHwjj0V6x5FITcGLujdoacmFqgkTEXSgu1MOXA3AZqJubYm5QGzb44qSEMzSP1BBbkBwQv0nhRrQl7AAAAAElFTkSuQmCC',mimeType:'image/png',sizes:['64x64']}]}});
  case 'ping':return reply({});
  case 'tools/list':return reply({tools});
  case 'resources/list':return reply({resources:[resource]});
  case 'resources/templates/list':return reply({resourceTemplates:[]});
  case 'prompts/list':return reply({prompts:[]});
- case 'resources/read':if(r.params?.uri!==URI)return error(-32602,'Unknown resource');return reply({contents:[{...resource,text:buildWidget(root)}]});
+ case 'resources/read':if(![URI,LEGACY_URI].includes(r.params?.uri))return error(-32602,'Unknown resource');return reply({contents:[{...resource,uri:r.params.uri,text:buildWidget(root)}]});
  case 'tools/call':{
  const name=r.params?.name;if(!tools.some(t=>t.name===name))return error(-32602,'Unknown tool');
  if(name==='control_dashboard'){if(!applyAction)return error(-32602,'Controls unavailable');try{const out=applyAction(r.params?.arguments);return reply({content:[{type:'text',text:out.message}],_meta:{'furina/dashboard':safeSnapshot(out.snapshot)}})}catch(e){return reply({isError:true,content:[{type:'text',text:e.message}]})}}
