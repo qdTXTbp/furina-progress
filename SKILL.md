@@ -20,6 +20,15 @@ Task states: pending, running, done, blocked. Test states: pass, fail, pending, 
 
 Report at meaningful checkpoints: task start, phase completion, test result, blocker, or handoff. The main development session owns its project report; avoid concurrent writers. A native plan tool is entirely optional, not required. Do not interrupt work merely to update the dashboard. Do not include credentials, private user data or raw logs; if the reporter is unavailable, continue the original task and report the limitation accurately.
 
+## Default development workflow
+
+For multi-stage development, use three stages: complete the planned features first, consolidate bug fixes second, and run comprehensive testing and acceptance third.
+1. Implement the features in dependency and user-priority order. Record non-blocking defects for follow-up instead of repeatedly running full regressions after every small change.
+2. Address recorded defects, interaction, compatibility and integration issues after the features are in place.
+3. Run applicable unit, integration, regression, real user-path, performance and packaging tests. If defects are found, fix them and re-test; never claim untested work passed.
+
+Keep necessary compilation, targeted smoke checks and safety checks during implementation. Fix blockers, data-integrity risks, major regressions and user-specified urgent defects immediately. Quota protection, pause requests and dependencies remain binding. Follow explicit task-specific user direction (including bug-only or test-only tasks) instead of expanding the scope. Report real phase transitions and preserve unfinished tasks.
+
 ## Shared quota protection
 At task start, each meaningful checkpoint and before expensive work, run:
     node "<dashboard-directory>\quota.mjs" --check
