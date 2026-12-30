@@ -81,6 +81,25 @@ node server.mjs
 
 页面会每约 2 秒自动更新。关闭页面不一定停止后台服务；双击 `Stop-Furina-Progress.cmd` 可只停止看板，不影响正在运行的开发会话。
 
+### 4. 可选：随 Windows 登录静默启动（推荐 Codex 侧栏用户）
+
+在仓库根目录的 PowerShell 运行：
+
+```powershell
+.\Set-Furina-Autostart.ps1
+.\Start-Furina-Background.ps1
+```
+
+第一条只为当前 Windows 用户添加启动快捷方式，不需要管理员权限；第二条立即启动后台。以后登录 Windows 时看板会提前启动，打开 ChatGPT / Codex 侧栏无需再手动开浏览器或启动服务器。启动器检查本地健康接口并防止重复启动，使用系统中可用的 Node.js（也可回退到已安装的 Codex Primary Runtime）。不启动、停止或修改任何开发会话。如果侧栏之前已显示错误，可在服务就绪后重试一次。
+
+关闭自启动但保留现有数据和目前运行中的服务：
+
+```powershell
+.\Set-Furina-Autostart.ps1 -Disable
+```
+
+手动停止看板仍使用 Stop-Furina-Progress.cmd。若移动了整个工具目录，应先在旧目录禁用自启动，再在新目录启用。该选项跟随 Windows 用户登录，而不是修改 ChatGPT 本身。
+
 ## 将看板连接到 Codex 会话
 
 ### 推荐方式：安装独立 Skill
